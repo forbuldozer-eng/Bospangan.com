@@ -31,6 +31,7 @@ declare
   v_payment_id uuid;
   v_order_payment_status text;
   v_expected_amount numeric(14,2);
+  v_payment_created_at timestamptz;
 begin
   if p_status not in (
     'pending','settlement','capture','expire','cancel','deny',
@@ -58,7 +59,7 @@ begin
       updated_at = now()
   where provider = 'midtrans'
     and provider_reference = p_order_number
-  returning id, order_id, amount into v_payment_id, v_order_id, v_expected_amount;
+  returning id, order_id, amount, created_at into v_payment_id, v_order_id, v_expected_amount, v_payment_created_at;
 
   if v_payment_id is null then
     raise exception 'Midtrans payment reference not found';
@@ -75,9 +76,24 @@ begin
     else 'unpaid'
   end;
 
-  update public.orders
-  set payment_status = v_order_payment_status,
-      updated_at = now()
+  -- Ignore late non-success notifications from older payment attempts.
+  -- A successful settlement or refund always updates the order.
+  if p_status in ('settlement','capture','refund','partial_refund')
+     or not exists (
+       select 1
+       from public.payment_transactions newer
+       where newer.order_id = v_order_id
+         and newer.provider = 'midtrans'
+         and newer.created_at > v_payment_created_at
+     ) then
+    update public.orders
+    set payment_status = v_order_payment_status,
+        updated_at = now()
+    where id = v_order_id;
+  end if;
+
+  select payment_status into v_order_payment_status
+  from public.orders
   where id = v_order_id;
 
   return jsonb_build_object(
