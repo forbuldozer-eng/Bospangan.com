@@ -46,6 +46,7 @@ begin
         when 'deny' then 'failed'
         when 'refund' then 'refunded'
         when 'partial_refund' then 'partially_refunded'
+        when 'authorize' then 'authorized'
         else p_status
       end,
       provider_transaction_id = coalesce(nullif(p_provider_transaction_id, ''), provider_transaction_id),
