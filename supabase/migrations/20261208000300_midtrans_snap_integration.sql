@@ -18,7 +18,8 @@ create or replace function public.apply_midtrans_payment_update(
   p_order_number text,
   p_status text,
   p_provider_transaction_id text,
-  p_provider_response jsonb
+  p_provider_response jsonb,
+  p_gross_amount numeric
 )
 returns jsonb
 language plpgsql
@@ -29,6 +30,7 @@ declare
   v_order_id uuid;
   v_payment_id uuid;
   v_order_payment_status text;
+  v_expected_amount numeric(14,2);
 begin
   if p_status not in (
     'pending','settlement','capture','expire','cancel','deny',
@@ -55,16 +57,20 @@ begin
       updated_at = now()
   where provider = 'midtrans'
     and provider_reference = p_order_number
-  returning id, order_id into v_payment_id, v_order_id;
+  returning id, order_id, amount into v_payment_id, v_order_id, v_expected_amount;
 
   if v_payment_id is null then
     raise exception 'Midtrans payment reference not found';
   end if;
 
+  if p_gross_amount is null or abs(v_expected_amount - p_gross_amount) >= 0.01 then
+    raise exception 'Midtrans amount does not match the stored payment amount';
+  end if;
+
   v_order_payment_status := case
     when p_status in ('settlement','capture') then 'paid'
     when p_status in ('refund','partial_refund') then 'refunded'
-    when p_status = 'pending' then 'pending'
+    when p_status in ('pending','authorize') then 'pending'
     else 'unpaid'
   end;
 
@@ -82,7 +88,7 @@ begin
 end;
 $$;
 
-revoke all on function public.apply_midtrans_payment_update(text,text,text,jsonb) from public, anon, authenticated;
-grant execute on function public.apply_midtrans_payment_update(text,text,text,jsonb) to service_role;
+revoke all on function public.apply_midtrans_payment_update(text,text,text,jsonb,numeric) from public, anon, authenticated;
+grant execute on function public.apply_midtrans_payment_update(text,text,text,jsonb,numeric) to service_role;
 
 commit;
