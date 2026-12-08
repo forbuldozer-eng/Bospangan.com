@@ -186,7 +186,7 @@ function signupForm(notice = "") {
           <li>Akun bersifat pribadi. Jaga password dan jangan membagikan akses kepada orang lain.</li>
           <li>Pelanggan hanya dapat melihat profil dan riwayat pesanan miliknya sendiri. Akun pelanggan tidak memiliki akses ke CMS atau data pelanggan lain.</li>
           <li>Pesanan belum menjadi konfirmasi final sampai Admin memeriksa ketersediaan stok, harga akhir, ongkos kirim, dan detail pesanan.</li>
-          <li>Pada tahap ini website belum menerima pembayaran online. Admin akan menghubungi pelanggan untuk instruksi pembayaran.</li>
+          <li>Pembayaran online tersedia setelah Admin mengonfirmasi pesanan reguler. Pelanggan hanya membayar melalui halaman pembayaran resmi yang dibuka dari akun Bos Pangan.</li>
           <li>Permintaan transaksi khusus merupakan permintaan penawaran dan baru berlaku setelah dikonfirmasi Admin.</li>
           <li>Pesanan dengan informasi palsu, penyalahgunaan, atau aktivitas mencurigakan dapat ditolak dan akses akun dapat ditinjau oleh pengelola.</li>
         </ol>
@@ -333,7 +333,7 @@ async function renderAccount() {
               <div class="customer-order-state customer-order-state--${esc(statusInfo.tone)}">${esc(statusInfo.label)}</div>
               <small class="customer-order-payment">Pembayaran: ${esc(paymentLabel)}</small>
               <p class="customer-order-description">${esc(statusInfo.description)}</p>
-              ${canCancel ? `<button type="button" class="customer-auth-secondary customer-order-cancel" data-cancel-order="${esc(order.id)}">Batalkan pesanan</button>` : ""}
+              ${canPay ? `<button type="button" class="primary customer-auth-submit customer-order-pay" data-pay-order="${esc(order.id)}">Bayar sekarang</button>` : ""}\n              ${canCancel ? `<button type="button" class="customer-auth-secondary customer-order-cancel" data-cancel-order="${esc(order.id)}">Batalkan pesanan</button>` : ""}
             </article>
           `;
         }).join("") + '</div>'
@@ -374,6 +374,40 @@ async function renderAccount() {
         return;
       }
       await renderAccount();
+    });
+  });
+
+  panel.querySelectorAll("[data-pay-order]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const orderId = button.dataset.payOrder;
+      if (!orderId) return;
+      button.disabled = true;
+      button.textContent = "Menyiapkan pembayaran...";
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.access_token) throw new Error("Sesi login tidak tersedia. Silakan login kembali.");
+        const response = await fetch(SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/create-midtrans-payment", {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ order_id: orderId }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result?.success || !result?.redirect_url) {
+          throw new Error(result?.error || "Sesi pembayaran belum dapat dibuat. Silakan coba kembali.");
+        }
+        location.assign(result.redirect_url);
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Bayar sekarang";
+        const feedback = document.createElement("small");
+        feedback.className = "customer-auth-error";
+        feedback.textContent = error instanceof Error ? error.message : "Pembayaran tidak dapat dimulai.";
+        button.insertAdjacentElement("afterend", feedback);
+      }
     });
   });
 
