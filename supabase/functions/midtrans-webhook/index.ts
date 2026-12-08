@@ -125,6 +125,7 @@ Deno.serve(async (req: Request) => {
         p_order_number: providerOrderId,
         p_status: String(verified.transaction_status),
         p_provider_transaction_id: String(verified.transaction_id ?? ""),
+        p_gross_amount: Number(verified.gross_amount),
         p_provider_response: {
           order_id: verified.order_id,
           transaction_id: verified.transaction_id,
