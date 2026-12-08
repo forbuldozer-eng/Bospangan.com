@@ -386,7 +386,7 @@ async function renderAccount() {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         if (sessionError || !session?.access_token) throw new Error("Sesi login tidak tersedia. Silakan login kembali.");
-        const response = await fetch(SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/create-midtrans-payment", {
+        const response = await fetch(SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/create-midtrans-payment", {
           method: "POST",
           headers: {
             apikey: SUPABASE_ANON_KEY,
