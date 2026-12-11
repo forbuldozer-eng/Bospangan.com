@@ -39,6 +39,7 @@ create table if not exists public.products (
   category text not null check (category in ('Daging sapi','Ikan','Ayam','Sayuran','Minyak','Beras','Bumbu dapur','Buah')),
   description text not null default '',
   price numeric(14,2) not null default 0 check (price >= 0),
+  compare_at_price numeric(14,2) check (compare_at_price is null or compare_at_price > price),
   stock numeric(14,3) not null default 0 check (stock >= 0),
   unit text not null default 'pcs',
   tax_percent numeric(5,2) check (tax_percent between 0 and 100),
