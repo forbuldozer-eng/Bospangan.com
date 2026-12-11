@@ -52,6 +52,23 @@ function button(text, onClick, className = "") {
   return node;
 }
 
+function productPriceDisplay(product, className = "bp-price") {
+  const price = Number(product.price || 0);
+  const compareAt = Number(product.compare_at_price || 0);
+  const discounted = Number.isFinite(compareAt) && compareAt > price;
+  const display = el("div", className + (discounted ? " bp-price-sale" : ""));
+  if (discounted) {
+    const oldPrice = el("s", "bp-compare-price", rupiah(compareAt));
+    oldPrice.setAttribute("aria-label", "Harga normal " + rupiah(compareAt));
+    display.append(oldPrice);
+    const percent = Math.round((compareAt - price) / compareAt * 100);
+    if (percent > 0) display.append(el("span", "bp-discount-badge", "Hemat " + percent + "%"));
+  }
+  display.append(el("strong", "bp-current-price", rupiah(price)));
+  display.append(el("span", "bp-price-unit", " / " + product.unit));
+  return display;
+}
+
 function setStatus(text, isError = false) {
   const status = $("status");
   status.textContent = text;
@@ -67,7 +84,13 @@ function installStyles() {
     ".bp-product-card .bp-card-actions{display:flex;gap:7px;margin-top:auto}",
     ".bp-product-card .bp-card-actions button{flex:1}",
     ".bp-stock{font-size:12px;color:#52685b}",
-    ".bp-price{font-size:18px;font-weight:800;margin:3px 0}",
+    ".bp-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;font-size:18px;font-weight:800;margin:3px 0}",
+    ".bp-price-compact{font-size:14px;margin:5px 0}",
+    ".bp-compare-price{font-size:14px;font-weight:500;color:#778277}",
+    ".bp-current-price{font-weight:850}",
+    ".bp-price-sale .bp-current-price{color:#b42318}",
+    ".bp-price-unit{font-size:13px;font-weight:600;color:#52685b}",
+    ".bp-discount-badge{display:inline-block;border-radius:999px;padding:2px 7px;background:#fff0ee;color:#b42318;font-size:11px;font-weight:800}",
     ".bp-muted{color:#596d60;font-size:13px}",
     ".bp-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-bottom:1px solid #dce3d7}",
     ".bp-qty{display:flex;align-items:center;gap:7px;white-space:nowrap}",
@@ -195,7 +218,7 @@ function renderProducts() {
     card.append(details);
     card.append(el("small", "", product.category + " · SKU " + product.sku));
     card.append(el("h3", "", product.name));
-    card.append(el("div", "bp-price", rupiah(product.price) + " / " + product.unit));
+    card.append(productPriceDisplay(product));
     card.append(el("p", "bp-stock", "Stok tersedia: " + Number(product.stock).toLocaleString("id-ID") + " " + product.unit));
     if (String(product.stock_location || "").trim()) {
       card.append(el("p", "bp-muted bp-stock-location", "Lokasi produk: " + String(product.stock_location).trim()));
@@ -261,7 +284,7 @@ function showProduct(product) {
   const panel = $("panel");
   panel.append(imageFor(product, "bp-modal-image"));
   panel.append(el("p", "bp-muted", "SKU: " + product.sku + " · Kategori: " + product.category));
-  panel.append(el("p", "bp-price", rupiah(product.price) + " / " + product.unit));
+  panel.append(productPriceDisplay(product));
   panel.append(el("p", "", product.description || "Deskripsi produk belum tersedia."));
   panel.append(el("p", "bp-muted", "Stok: " + Number(product.stock).toLocaleString("id-ID") + " " + product.unit));
   if (String(product.stock_location || "").trim()) {
@@ -313,7 +336,8 @@ function openBasket() {
     const row = el("div", "bp-line");
     const info = el("div");
     info.append(el("strong", "", product.name));
-    info.append(el("div", "bp-muted", rupiah(product.price) + " / " + product.unit + " · Pajak " + getTaxRate(product) + "%"));
+    info.append(productPriceDisplay(product, "bp-price bp-price-compact"));
+    info.append(el("div", "bp-muted", "Pajak " + getTaxRate(product) + "%"));
     const math = lineMath(product, quantity);
     info.append(el("div", "bp-muted", "Subtotal " + rupiah(math.subtotal) + " · Pajak " + rupiah(math.tax)));
 
@@ -649,7 +673,7 @@ async function initialize() {
 
   const [productsResponse, taxResponse, categoriesResponse] = await Promise.all([
     db.from("products")
-      .select("id,name,sku,category,price,stock,stock_location,unit,description,image_urls,tax_percent,is_featured,youtube_url")
+      .select("id,name,sku,category,price,compare_at_price,stock,stock_location,unit,description,image_urls,tax_percent,is_featured,youtube_url")
       .eq("is_published", true)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
