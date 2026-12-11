@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.send-product-campaign]
 verify_jwt = true
+
+[functions.create-midtrans-payment]
+verify_jwt = true
+
+[functions.midtrans-webhook]
+verify_jwt = false
