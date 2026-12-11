@@ -416,6 +416,31 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("id-ID") : "—";
 }
 
+function formatWibDate(value) {
+  return value ? new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) + " WIB" : "—";
+}
+
+function toWibDateTimeInput(value) {
+  if (!value) return "";
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
+  return parts.year + "-" + parts.month + "-" + parts.day + "T" + parts.hour + ":" + parts.minute;
+}
+
+function fromWibDateTimeInput(value) {
+  if (!value) return null;
+  return new Date(value + ":00+07:00").toISOString();
+}
+
+function syncScheduleField() {
+  const fields = $("articleForm").elements;
+  const scheduling = fields.status.value === "scheduled";
+  fields.scheduled_at.disabled = !scheduling;
+  fields.scheduled_at.required = scheduling;
+}
+
 function showEditor(show = true) {
   $("articleEditor").classList.toggle("hidden", !show);
   if (show) $("articleEditor").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -425,6 +450,7 @@ function resetEditor() {
   editingArticle = null;
   $("articleForm").reset();
   $("articleForm").elements.id.value = "";
+  syncScheduleField();
   $("articleForm").elements.slug.dataset.manual = "false";
   if ($("articleVisualEditor")) $("articleVisualEditor").innerHTML = "";
   resetEditorHistory();
@@ -602,6 +628,8 @@ function editArticle(article) {
   f.focus_keyphrase.value = article.focus_keyphrase || "";
   f.seo_description.value = article.seo_description || "";
   f.status.value = article.status || "draft";
+  f.scheduled_at.value = toWibDateTimeInput(article.published_at);
+  syncScheduleField();
   f.featured_image.value = "";
   f.featured_image_alt.value = article.featured_image_alt || "";
   showImage(article.featured_image_url, f.featured_image_alt.value);
@@ -623,15 +651,22 @@ async function loadArticles() {
     return;
   }
 
-  target.innerHTML = '<table><thead><tr><th>Artikel</th><th>Kategori</th><th>Status</th><th>Diperbarui</th><th>Aksi</th></tr></thead><tbody>' +
-    data.map(article => '<tr>' +
-      '<td><strong>' + esc(article.title) + '</strong><br><small>/' + esc(article.slug) + '</small></td>' +
-      '<td>' + (article.category === "promo" ? '<span style="color:#176342;font-weight:700">Promo</span>' : '<span>Blog</span>') + '</td>' +
-      '<td>' + (article.status === "published" ? '<span style="color:#16834d;font-weight:700">Terbit</span>' : '<span style="color:#9a6a12;font-weight:700">Draft</span>') + '</td>' +
-      '<td>' + esc(formatDate(article.updated_at)) + '</td>' +
-      '<td><button class="btn" type="button" data-edit-article="' + esc(article.id) + '">Edit</button> ' +
-      '<button class="btn" type="button" data-delete-article="' + esc(article.id) + '">Hapus</button></td>' +
-    '</tr>').join("") + '</tbody></table>';
+  target.innerHTML = '<table><thead><tr><th>Artikel</th><th>Kategori</th><th>Status</th><th>Waktu tayang</th><th>Diperbarui</th><th>Aksi</th></tr></thead><tbody>' +
+    data.map(article => {
+      const scheduled = article.status === "scheduled";
+      const scheduleIsDue = scheduled && article.published_at && Date.parse(article.published_at) <= Date.now();
+      const statusLabel = scheduled ? (scheduleIsDue ? "Terbit otomatis" : "Terjadwal") : (article.status === "published" ? "Terbit" : "Draft");
+      const statusColor = scheduled && !scheduleIsDue ? "#9a6a12" : (article.status === "draft" ? "#9a6a12" : "#16834d");
+      return '<tr>' +
+        '<td><strong>' + esc(article.title) + '</strong><br><small>/' + esc(article.slug) + '</small></td>' +
+        '<td>' + (article.category === "promo" ? '<span style="color:#176342;font-weight:700">Promo</span>' : '<span>Blog</span>') + '</td>' +
+        '<td><span style="color:' + statusColor + ';font-weight:700">' + statusLabel + '</span></td>' +
+        '<td>' + (scheduled ? esc(formatWibDate(article.published_at)) : (article.status === "published" ? esc(formatWibDate(article.published_at)) : "—")) + '</td>' +
+        '<td>' + esc(formatDate(article.updated_at)) + '</td>' +
+        '<td><button class="btn" type="button" data-edit-article="' + esc(article.id) + '">Edit</button> ' +
+        '<button class="btn" type="button" data-delete-article="' + esc(article.id) + '">Hapus</button></td>' +
+      '</tr>';
+    }).join("") + '</tbody></table>';
 
   target.querySelectorAll("[data-edit-article]").forEach(button => {
     button.addEventListener("click", () => editArticle(data.find(x => x.id === button.dataset.editArticle)));
@@ -672,6 +707,12 @@ async function saveArticle(forceDraft = false) {
   if (slug !== f.slug.value.trim()) throw new Error("Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.");
 
   const status = forceDraft ? "draft" : f.status.value;
+  const scheduledAt = status === "scheduled" ? fromWibDateTimeInput(f.scheduled_at.value) : null;
+  if (status === "scheduled") {
+    if (!scheduledAt || Date.parse(scheduledAt) <= Date.now()) {
+      throw new Error("Pilih tanggal dan waktu tayang WIB yang masih akan datang.");
+    }
+  }
   const imageFile = f.featured_image.files?.[0] || null;
   const imageUrl = await uploadFeaturedImage(imageFile);
   const now = new Date().toISOString();
@@ -688,7 +729,9 @@ async function saveArticle(forceDraft = false) {
     seo_description: f.seo_description.value.trim(),
     focus_keyphrase: f.focus_keyphrase.value.trim(),
     status,
-    published_at: status === "published" ? (editingArticle?.published_at || now) : null,
+    published_at: status === "scheduled" ? scheduledAt
+      : status === "published" ? (editingArticle?.status === "published" && editingArticle.published_at ? editingArticle.published_at : now)
+      : null,
     updated_by: currentUser.id,
     updated_at: now
   };
@@ -710,7 +753,9 @@ async function saveArticle(forceDraft = false) {
   }
 
   resetEditor();
-  setStatus(status === "published" ? "Artikel berhasil diterbitkan." : "Artikel berhasil disimpan sebagai draft.");
+  setStatus(status === "published" ? "Artikel berhasil diterbitkan."
+    : status === "scheduled" ? "Artikel dijadwalkan untuk " + formatWibDate(scheduledAt) + "."
+    : "Artikel berhasil disimpan sebagai draft.");
   await loadArticles();
 }
 
@@ -744,6 +789,8 @@ async function initialize() {
   $("articleForm").elements.slug.addEventListener("input", event => {
     event.target.dataset.manual = "true";
   });
+  $("articleForm").elements.status.addEventListener("change", syncScheduleField);
+  syncScheduleField();
   $("articleForm").elements.featured_image.addEventListener("change", event => {
     const file = event.target.files?.[0];
     if (!file) return showImage(editingArticle?.featured_image_url, $("articleForm").elements.featured_image_alt.value);
