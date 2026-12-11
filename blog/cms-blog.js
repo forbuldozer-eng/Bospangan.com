@@ -70,16 +70,21 @@ function setMeta(article) {
 }
 
 async function getPublishedArticles(category = null) {
-  let query = supabase
-    .from("cms_articles")
-    .select("id,title,slug,excerpt,category,content_markdown,featured_image_url,featured_image_alt,seo_title,seo_description,published_at,created_at,updated_at")
-    .eq("status", "published");
-  if (category) query = query.eq("category", category);
-  const { data, error } = await query
-    .order("published_at", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data || [];
+  const columns = "id,title,slug,excerpt,category,content_markdown,featured_image_url,featured_image_alt,seo_title,seo_description,published_at,created_at,updated_at";
+  const now = new Date().toISOString();
+  let publishedQuery = supabase.from("cms_articles").select(columns).eq("status", "published")
+    .or("published_at.is.null,published_at.lte." + now);
+  let scheduledQuery = supabase.from("cms_articles").select(columns).eq("status", "scheduled")
+    .lte("published_at", now);
+  if (category) {
+    publishedQuery = publishedQuery.eq("category", category);
+    scheduledQuery = scheduledQuery.eq("category", category);
+  }
+  const [publishedResult, scheduledResult] = await Promise.all([publishedQuery, scheduledQuery]);
+  if (publishedResult.error) throw publishedResult.error;
+  if (scheduledResult.error) throw scheduledResult.error;
+  return [...(publishedResult.data || []), ...(scheduledResult.data || [])]
+    .sort((a, b) => Date.parse(b.published_at || b.created_at) - Date.parse(a.published_at || a.created_at));
 }
 
 function renderListing(articles) {
