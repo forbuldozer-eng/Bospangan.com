@@ -299,7 +299,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
             <aside class="article-sidebar">
               <section class="article-card">
                 <h3 class="sidebar-card-title">Terbitkan <span>⌃</span></h3>
-                <div class="publish-row"><span>Status publikasi</span><select name="status"><option value="draft">Draft</option><option value="published">Terbitkan</option></select></div>
+                <div class="publish-row"><span>Status publikasi</span><select name="status"><option value="draft">Draft</option><option value="scheduled">Jadwalkan</option><option value="published">Terbitkan sekarang</option></select></div>
+                <div class="article-field" style="margin-top:14px">
+                  <label class="article-label" for="articleScheduledAt">Tanggal &amp; waktu tayang (WIB)</label>
+                  <input id="articleScheduledAt" name="scheduled_at" type="datetime-local" aria-describedby="articleScheduledAtHelp">
+                  <small id="articleScheduledAtHelp" class="article-side-note">Isi waktu mendatang saat status “Jadwalkan”. Artikel akan tampil otomatis saat waktu WIB ini tiba.</small>
+                </div>
                 <div class="publish-row"><span id="articlePublishInfo">Belum diterbitkan</span></div>
                 <div class="publish-actions"><button class="btn" id="cancelArticleEditSide" type="button">Batal</button><button class="btn primary" type="submit" form="articleForm">Simpan</button></div>
               </section>
