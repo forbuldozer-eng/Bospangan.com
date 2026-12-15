@@ -137,11 +137,11 @@ async function loadProducts(){
   await loadProductCategoryOptions(editingId ? $("productForm")?.elements?.category?.value : "");
   const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
   if(error)throw error;
-  $("productsTable").innerHTML=data.length?'<table><thead><tr><th>Produk</th><th>SKU</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+  $("productsTable").innerHTML=data.length?'<table><thead><tr><th>Produk</th><th>Landing Page</th><th>SKU</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
     data.map(p=>{
       const compareAt=Number(p.compare_at_price||0),price=Number(p.price||0);
       const priceHtml=compareAt>price?'<del>'+money(compareAt)+'</del><br><strong>'+money(price)+'</strong>':money(price);
-      return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.category)+'</td><td>'+priceHtml+'</td><td>'+(p.is_published?"Tayang":"Draft")+'</td><td><button data-edit="'+p.id+'">Edit</button> <button data-delete="'+p.id+'">Hapus</button></td></tr>';
+      return '<tr><td>'+esc(p.name)+'</td><td>'+(p.is_published&&p.slug?'<a href="/produk/'+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener">Buka halaman</a>':'<small class="muted">Belum tayang</small>')+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.category)+'</td><td>'+priceHtml+'</td><td>'+(p.is_published?"Tayang":"Draft")+'</td><td><button data-edit="'+p.id+'">Edit</button> <button data-delete="'+p.id+'">Hapus</button></td></tr>';
     }).join("")+'</tbody></table>':'<p class="muted">Belum ada produk dari dashboard.</p>';
   $("campaignProduct").innerHTML=data.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.sku)+'</option>').join("");
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(data.find(p=>p.id===b.dataset.edit)));
