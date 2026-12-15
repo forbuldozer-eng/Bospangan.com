@@ -9,8 +9,8 @@
 /blog/* /blog/article.html?slug=:splat 200
 
 # Product detail landing pages
-/produk/:slug /produk/index.html?slug=:slug 200
-/produk/:slug/ /produk/index.html?slug=:slug 200
+/produk/:slug /produk/?slug=:slug 200
+/produk/:slug/ /produk/?slug=:slug 200
 
 # Nutrition food detail route
 /nutrisi/pangan/:slug /nutrisi/pangan/index.html?slug=:slug 200
