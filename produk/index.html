@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#0d461a">
+<title>Produk | Bos Pangan</title>
+<link rel="icon" href="/assets/bos-pangan-icon.svg">
+<style>
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18382c;background:#fbfcf8;--green:#0d461a;--red:#cf1b1d;--muted:#66756c;--line:#e1e8df}
+*{box-sizing:border-box}body{margin:0}.top{background:var(--green);color:#fff;padding:15px 5vw}.top a{color:#fff;text-decoration:none;font-weight:850;letter-spacing:.04em}.wrap{width:min(1160px,94%);margin:28px auto 64px}.crumb{font-size:13px;color:var(--muted);margin:0 0 18px}.crumb a{color:var(--green);text-decoration:none}.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:38px;align-items:start}.gallery{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}.main-image{width:100%;height:460px;object-fit:contain;background:#f7f9f5;border-radius:12px}.thumbs{display:flex;gap:10px;overflow:auto;margin-top:12px}.thumb{width:78px;height:78px;flex:0 0 auto;border:1px solid var(--line);border-radius:9px;background:#f7f9f5;object-fit:contain;cursor:pointer}.thumb[aria-current=true]{border:2px solid var(--green)}.info{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,34px)}.category{font-size:13px;color:var(--muted)}h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:10px 0 14px}.sku{font-size:13px;color:var(--muted)}.price{font-size:clamp(27px,3vw,36px);font-weight:850;color:var(--green);margin:18px 0 5px}.compare{color:#829087;text-decoration:line-through}.stock{font-size:14px;color:#286b42;margin:12px 0 20px}.description{line-height:1.8;color:#526259;white-space:pre-line}.qty{display:flex;align-items:center;gap:12px;margin:24px 0}.qty input{width:100px;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}.actions{display:grid;gap:10px}.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border-radius:11px;text-decoration:none;font-weight:750;border:1px solid var(--green);background:var(--green);color:#fff}.btn.secondary{background:#fff;color:var(--green)}.btn[aria-disabled=true]{opacity:.5;pointer-events:none}.section{margin-top:48px}.section h2{font-size:24px}.related{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.related a{display:block;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;color:inherit;text-decoration:none}.related img{width:100%;height:140px;object-fit:contain;background:#f7f9f5;border-radius:9px}.related strong{display:block;margin:10px 0 5px}.related small{color:var(--green);font-weight:750}.video{aspect-ratio:16/9;width:100%;border:0;border-radius:14px;margin-top:24px}.notice{padding:60px 10px;text-align:center;color:var(--muted)}footer{padding:24px;text-align:center;color:var(--muted);font-size:13px;background:#f1f5ee}.hidden{display:none!important}
+@media(max-width:780px){.layout{grid-template-columns:1fr;gap:16px}.main-image{height:min(82vw,390px)}.related{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{margin-top:18px}.info{padding:20px}}
+</style>
+</head>
+<body>
+<header class="top"><a href="/">BOS PANGAN · JUARA PANGAN LOKAL</a></header>
+<main class="wrap">
+<nav class="crumb" aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/#katalog">Produk</a> / <span data-breadcrumb>Memuat...</span></nav>
+<div class="notice" data-product-message>Memuat informasi produk...</div>
+<section class="layout hidden" data-product>
+<div class="gallery">
+<img class="main-image" data-main-image alt="">
+<div class="thumbs" data-thumbs aria-label="Galeri foto produk"></div>
+</div>
+<div class="info">
+<div class="category" data-category></div>
+<h1 data-name></h1>
+<div class="sku" data-sku></div>
+<div class="price" data-price></div>
+<div class="compare hidden" data-compare></div>
+<p class="stock" data-stock></p>
+<p class="description" data-description></p>
+<div class="qty"><label for="quantity">Jumlah (<span data-unit></span>)</label><input id="quantity" type="number" min="0.001" step="0.001" value="1"></div>
+<div class="actions">
+<a class="btn" data-whatsapp target="_blank" rel="noopener noreferrer">Pesan via WhatsApp</a>
+<a class="btn secondary" href="/#katalog">Lihat katalog lainnya</a>
+</div>
+<div data-video></div>
+</div>
+</section>
+<section class="section hidden" data-related-section><h2>Produk lainnya</h2><div class="related" data-related></div></section>
+</main>
+<footer>© Bos Pangan · Juara Pangan Lokal · Bekasi</footer>
+<script type="module" src="/produk/renderer.js"></script>
+</body>
+</html>
