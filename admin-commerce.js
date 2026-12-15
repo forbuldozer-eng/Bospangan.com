@@ -28,6 +28,7 @@ function panelMarkup() {
         <div class="row">
           <label>Nama produk<input name="name" maxlength="160" required></label>
           <label>SKU<input name="sku" maxlength="64" required></label>
+          <label>URL Slug<input name="slug" maxlength="150" placeholder="otomatis-dari-nama-dan-sku" required><small class="muted">URL publik: /produk/slug-produk</small></label>
           <label>Lokasi Stok<input name="stock_location" maxlength="160" placeholder="Contoh: Gudang Bekasi / Rak A-01"></label>
         </div>
         <div class="row">
@@ -38,6 +39,10 @@ function panelMarkup() {
           <label>Satuan<input name="unit" maxlength="24" value="pcs" required></label>
         </div>
         <label>Deskripsi<textarea name="description" rows="3" maxlength="5000"></textarea></label>
+        <div class="row">
+          <label>SEO Title<input name="seo_title" maxlength="70" placeholder="Judul SEO produk (opsional)"></label>
+          <label>Meta Description<textarea name="seo_description" rows="2" maxlength="170" placeholder="Deskripsi untuk hasil pencarian Google (opsional)"></textarea></label>
+        </div>
         <div class="row">
           <label>Pajak produk (%)<input name="tax_percent" type="number" min="0" max="100" step="0.01" placeholder="Kosongkan untuk ikut pajak default"></label>
           <label>Video YouTube (URL)<input name="youtube_url" type="url" placeholder="https://www.youtube.com/watch?v=..."></label>
@@ -96,8 +101,9 @@ function panelMarkup() {
 }
 function message(text){$("commerceStatus").textContent=text;}
 function slugify(value){return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);}
+let productSlugTouched = false;
 function resetForm(){
-  editingId=null;$("productForm").reset();$("productFormTitle").textContent="Tambah produk";$("currentImages").textContent="";
+  editingId=null;productSlugTouched=false;$("productForm").reset();$("productFormTitle").textContent="Tambah produk";$("currentImages").textContent="";
 }
 async function uploadImages(files, oldUrls=[]){
   if(files.length>5) throw new Error("Maksimal 5 foto produk.");
@@ -131,11 +137,11 @@ async function loadProducts(){
   await loadProductCategoryOptions(editingId ? $("productForm")?.elements?.category?.value : "");
   const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
   if(error)throw error;
-  $("productsTable").innerHTML=data.length?'<table><thead><tr><th>Produk</th><th>SKU</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+  $("productsTable").innerHTML=data.length?'<table><thead><tr><th>Produk</th><th>Landing Page</th><th>SKU</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
     data.map(p=>{
       const compareAt=Number(p.compare_at_price||0),price=Number(p.price||0);
       const priceHtml=compareAt>price?'<del>'+money(compareAt)+'</del><br><strong>'+money(price)+'</strong>':money(price);
-      return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.category)+'</td><td>'+priceHtml+'</td><td>'+(p.is_published?"Tayang":"Draft")+'</td><td><button data-edit="'+p.id+'">Edit</button> <button data-delete="'+p.id+'">Hapus</button></td></tr>';
+      return '<tr><td>'+esc(p.name)+'</td><td>'+(p.is_published&&p.slug?'<a href="/produk/'+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener">Buka halaman</a>':'<small class="muted">Belum tayang</small>')+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.category)+'</td><td>'+priceHtml+'</td><td>'+(p.is_published?"Tayang":"Draft")+'</td><td><button data-edit="'+p.id+'">Edit</button> <button data-delete="'+p.id+'">Hapus</button></td></tr>';
     }).join("")+'</tbody></table>':'<p class="muted">Belum ada produk dari dashboard.</p>';
   $("campaignProduct").innerHTML=data.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.sku)+'</option>').join("");
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(data.find(p=>p.id===b.dataset.edit)));
@@ -210,7 +216,8 @@ function renderCurrentImages(urls = []) {
 async function editProduct(p){
   editingId=p.id;const f=$("productForm").elements;
   await loadProductCategoryOptions(p.category);
-  for(const key of ["name","sku","stock_location","category","price","compare_at_price","stock","unit","description","tax_percent","youtube_url"])f[key].value=p[key]??"";
+  productSlugTouched=true;
+  for(const key of ["name","sku","slug","stock_location","category","price","compare_at_price","stock","unit","description","seo_title","seo_description","tax_percent","youtube_url"])f[key].value=p[key]??"";
   f.is_published.checked=p.is_published;f.is_featured.checked=p.is_featured;
   $("productFormTitle").textContent="Edit produk · "+p.sku;
   renderCurrentImages(p.image_urls || []);
@@ -352,6 +359,17 @@ async function loadSettings(){
 }
 $("commerceAdmin")?.addEventListener("submit",()=>{});
 function wireForms(){
+  const productFields = $("productForm").elements;
+  productFields.name.addEventListener("input", () => {
+    if (!productSlugTouched) productFields.slug.value = slugify(productFields.name.value + (productFields.sku.value ? "-" + productFields.sku.value : ""));
+  });
+  productFields.sku.addEventListener("input", () => {
+    if (!productSlugTouched) productFields.slug.value = slugify(productFields.name.value + (productFields.sku.value ? "-" + productFields.sku.value : ""));
+  });
+  productFields.slug.addEventListener("input", () => {
+    productSlugTouched = true;
+    productFields.slug.value = slugify(productFields.slug.value);
+  });
   $("refreshNotificationQueue")?.addEventListener("click",async()=>{
     const button=$("refreshNotificationQueue");
     button.disabled=true;
@@ -371,7 +389,9 @@ function wireForms(){
       }
       const existing=editingId?(await db.from("products").select("image_urls").eq("id",editingId).single()).data:null;
       const selected=[...f.images.files];const images=await uploadImages(selected,existing?.image_urls||[]);
-      const payload={name,sku,slug:slugify(name)+"-"+slugify(sku),stock_location:f.stock_location.value.trim(),category:f.category.value,price,compare_at_price:compareAtPrice,stock:Number(f.stock.value),unit:f.unit.value.trim(),description:f.description.value.trim(),tax_percent:f.tax_percent.value===""?null:Number(f.tax_percent.value),youtube_url:f.youtube_url.value.trim()||null,image_urls:images,is_published:f.is_published.checked,is_featured:f.is_featured.checked,updated_by:user.id};
+      const productSlug=slugify(f.slug.value || (name+"-"+sku));
+      if(!productSlug)throw new Error("Slug produk wajib diisi.");
+      const payload={name,sku,slug:productSlug,stock_location:f.stock_location.value.trim(),category:f.category.value,price,compare_at_price:compareAtPrice,stock:Number(f.stock.value),unit:f.unit.value.trim(),description:f.description.value.trim(),seo_title:f.seo_title.value.trim(),seo_description:f.seo_description.value.trim(),tax_percent:f.tax_percent.value===""?null:Number(f.tax_percent.value),youtube_url:f.youtube_url.value.trim()||null,image_urls:images,is_published:f.is_published.checked,is_featured:f.is_featured.checked,updated_by:user.id};
       if(editingId){const {error}=await db.from("products").update(payload).eq("id",editingId);if(error)throw error;}
       else{payload.created_by=user.id;const {error}=await db.from("products").insert(payload);if(error)throw error;}
       resetForm();message("Produk berhasil disimpan.");await loadProducts();
