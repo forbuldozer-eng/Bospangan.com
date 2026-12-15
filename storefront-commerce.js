@@ -682,7 +682,7 @@ async function initialize() {
 
   const [productsResponse, taxResponse, categoriesResponse] = await Promise.all([
     db.from("products")
-      .select("id,name,sku,category,price,compare_at_price,stock,stock_location,unit,description,image_urls,tax_percent,is_featured,youtube_url")
+      .select("id,name,slug,sku,category,price,compare_at_price,stock,stock_location,unit,description,image_urls,tax_percent,is_featured,youtube_url")
       .eq("is_published", true)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
