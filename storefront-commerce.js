@@ -212,7 +212,7 @@ function renderProducts() {
 
   visible.forEach((product) => {
     const card = el("article", "card bp-product-card");
-    const details = button("", () => showProduct(product));
+    const details = button("", () => openProductPage(product));
     details.className = "art";
     details.append(imageFor(product, "bp-product-image"));
     card.append(details);
@@ -225,7 +225,7 @@ function renderProducts() {
     }
 
     const actions = el("div", "bp-card-actions");
-    actions.append(button("Detail", () => showProduct(product)));
+    actions.append(button("Detail", () => openProductPage(product)));
     const add = button(Number(product.stock) > 0 ? "Tambah" : "Stok habis", () => addToCart(product, 1), "primary");
     add.disabled = Number(product.stock) <= 0;
     actions.append(add);
@@ -249,6 +249,15 @@ function renderProducts() {
   $("status").textContent = "";
   renderFilters();
   updateCartBadge();
+}
+
+function openProductPage(product) {
+  const slug = String(product?.slug || "").trim();
+  if (slug) {
+    window.location.href = "/produk/" + encodeURIComponent(slug);
+    return;
+  }
+  showProduct(product);
 }
 
 function toggleFavorite(productId) {
