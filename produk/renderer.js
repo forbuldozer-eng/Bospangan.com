@@ -89,7 +89,7 @@ function renderRelated(items) {
 async function render() {
   if (!slug) return fail("Produk yang Anda cari tidak tersedia.");
   const { data: product, error } = await db.from("products")
-    .select("id,name,slug,sku,category,description,price,compare_at_price,stock,unit,image_urls,youtube_url,seo_title,seo_description,is_published")
+    .select("id,name,slug,sku,category,description,price,compare_at_price,stock,unit,minimum_order_quantity,order_step_quantity,image_urls,youtube_url,seo_title,seo_description,is_published")
     .eq("slug", slug).eq("is_published", true).maybeSingle();
   if (error || !product) return fail("Produk tidak ditemukan atau belum dipublikasikan.");
   const title = product.seo_title || (product.name + " | Bos Pangan");
@@ -123,7 +123,39 @@ async function render() {
   renderGallery(product.image_urls, product.name);
 
   const qty = $("#quantity");
-  qty.max = String(Math.max(Number(product.stock), 0.001));
+  const minimumQuantity = Math.max(Number(product.minimum_order_quantity) || 1, 0.001);
+  const orderStep = Math.max(Number(product.order_step_quantity) || 1, 0.001);
+  qty.min = String(minimumQuantity);
+  qty.step = String(orderStep);
+  qty.value = String(minimumQuantity);
+  qty.max = String(Math.max(Number(product.stock), minimumQuantity));
+  const cartStatus = $("[data-cart-status]");
+  $("[data-add-cart]").addEventListener("click", () => {
+    const quantity = Number(qty.value);
+    if (!Number.isFinite(quantity) || quantity < minimumQuantity || quantity > Number(product.stock)) {
+      cartStatus.textContent = "Jumlah harus minimal " + minimumQuantity + " " + product.unit + " dan tidak melebihi stok.";
+      return;
+    }
+    const steps = (quantity - minimumQuantity) / orderStep;
+    if (Math.abs(steps - Math.round(steps)) > 0.000001) {
+      cartStatus.textContent = "Jumlah harus mengikuti kelipatan " + orderStep + " " + product.unit + ".";
+      return;
+    }
+    let cart = {};
+    try { cart = JSON.parse(localStorage.getItem("bp-checkout-cart-v1") || "{}") || {}; } catch { cart = {}; }
+    const nextQuantity = Number(cart[product.id] || 0) + quantity;
+    if (nextQuantity > Number(product.stock)) {
+      cartStatus.textContent = "Jumlah di keranjang melebihi stok tersedia.";
+      return;
+    }
+    cart[product.id] = nextQuantity;
+    try {
+      localStorage.setItem("bp-checkout-cart-v1", JSON.stringify(cart));
+      cartStatus.textContent = product.name + " berhasil ditambahkan. Lanjutkan checkout melalui katalog.";
+    } catch {
+      cartStatus.textContent = "Browser tidak mengizinkan penyimpanan keranjang. Silakan pesan melalui WhatsApp.";
+    }
+  });
   const wa = $("[data-whatsapp]");
   const updateWhatsApp = () => {
     const quantity = Math.max(0.001, Number(qty.value) || 1);
