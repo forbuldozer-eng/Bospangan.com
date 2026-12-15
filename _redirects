@@ -2,16 +2,12 @@
 /article-templates/blog-detail /blog/ 301
 /article-templates/blog-detail/ /blog/ 301
 
-# Cloudflare Pages route compatibility for existing Vercel dynamic routes.
-# These are internal rewrites (200), not browser redirects.
-/landingpage/:slug /landingpage/index.html?slug=:slug 200
-/landingpage/:slug/ /landingpage/index.html?slug=:slug 200
+# Cloudflare Pages route compatibility for existing dynamic routes.
+/landingpage/* /landingpage/index.html?slug=:splat 200
 /blog/* /blog/article.html?slug=:splat 200
 
 # Product detail landing pages
-/produk/:slug /produk/?slug=:slug 200
-/produk/:slug/ /produk/?slug=:slug 200
+/produk/* /produk/?slug=:splat 200
 
 # Nutrition food detail route
-/nutrisi/pangan/:slug /nutrisi/pangan/index.html?slug=:slug 200
-/nutrisi/pangan/:slug/ /nutrisi/pangan/index.html?slug=:slug 200
+/nutrisi/pangan/* /nutrisi/pangan/index.html?slug=:splat 200
