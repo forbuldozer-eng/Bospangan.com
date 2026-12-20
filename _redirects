@@ -1,3 +1,7 @@
+# Dori SEO landing: keep a single canonical public URL.
+/landingpage/supplier-dori-fillet /supplier-dori-fillet/ 301
+/landingpage/supplier-dori-fillet/ /supplier-dori-fillet/ 301
+
 # Permanently retire the removed legacy Blog detail template.
 /article-templates/blog-detail /blog/ 301
 /article-templates/blog-detail/ /blog/ 301
